@@ -1,0 +1,72 @@
+name: CI – Validação e Testes On-line (NEXO Cortes)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Typecheck, Testes PostgreSQL, Build e E2E HTTP
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nexo
+          POSTGRES_PASSWORD: nexo_ci_password
+          POSTGRES_DB: nexo_cortes_test
+          TZ: America/Bahia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nexo -d nexo_cortes_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://nexo:nexo_ci_password@localhost:5432/nexo_cortes_test
+      TZ: America/Bahia
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Verificar tipagem TypeScript (strict)
+        run: npm run typecheck
+
+      - name: Executar testes unitários (RF01, RF02, RF03)
+        run: npm run test:unit
+
+      - name: Executar testes de integração com PostgreSQL 16 (RF04, RF05, RNF06, RNF08)
+        run: npm run test:db
+
+      - name: Gerar build de produção Next.js
+        run: npm run build
+
+      - name: Executar teste E2E HTTP contra servidor Next.js + PostgreSQL
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          node tests/e2e-http.mjs
