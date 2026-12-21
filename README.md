@@ -1,2 +1,108 @@
-# nexo-cortes
-Sistema Web de Solicitação de Cortes (padrão KDS) – Equipe NEXO (UNIVASF) para Ferramental Máquinas, Ferramentas e Parafusos Ltda.
+# NEXO Cortes – Sistema Web de Solicitação de Cortes (Ferramental)
+
+[![CI – Validação e Testes On-line](https://github.com/afaerla/nexo-cortes/actions/workflows/ci.yml/badge.svg)](https://github.com/afaerla/nexo-cortes/actions/workflows/ci.yml)
+
+Aplicação Web desenvolvida pela **Equipe NEXO (Núcleo de Integração e Eficiência Operacional)** na disciplina **Núcleo Temático (ADS – UNIVASF)**, sob orientação da Profa. Dra. Ana Emilia de Melo Queiroz, para a empresa parceira **Ferramental Máquinas, Ferramentas e Parafusos Ltda.** (Juazeiro-BA).
+
+O sistema substitui as solicitações de corte feitas por áudio no WhatsApp por um fluxo web inspirado no padrão **KDS (Kitchen Display System)**, integrando a **Tela do Vendedor** ao **Painel do Depósito**.
+
+---
+
+## Equipe e Responsabilidades
+
+| Integrante | Papel no Projeto |
+| --- | --- |
+| **Caio Juan da Natividade Santos** | Back-end (Node.js / Next.js API Routes / TypeScript) e contato com a empresa parceira |
+| **Isabelly Costa Silva** | Banco de Dados PostgreSQL (modelagem relacional, constraints ACID e índices FIFO) |
+| **Pedro Olavo Negreiro Rodrigues** | Front-end (React / TypeScript / Tailwind CSS – Tela do Vendedor e Painel KDS do Depósito) |
+| **Rafaela da Silva Lima** | Requisitos, organização do repositório, pipeline de validação on-line e documentação/entregáveis |
+
+---
+
+## Stack Tecnológica
+
+- **Front-end e Back-end:** Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS
+- **Banco de Dados:** PostgreSQL 16 (via driver `pg`, com transações ACID e `TIMESTAMPTZ` no fuso `America/Bahia`)
+- **Testes e Validação On-line:** GitHub Actions CI com container oficial do PostgreSQL 16 (typecheck, testes unitários, testes de banco, build de produção e teste E2E HTTP)
+
+---
+
+## Primeiro Incremento Funcional (Etapa 4 – Semana 1)
+
+O que já está implementado e validado neste primeiro incremento:
+
+1. **Cadastro estruturado de corte (`/vendedor` e `POST /api/pedidos`) – RF01:** campos obrigatórios de vendedor, cliente, categoria, produto, dimensão, unidade (`m`/`cm`), quantidade e observação opcional.
+2. **Parametrização por categoria comercial – RF02:** adaptação automática entre entrada **linear** (5 categorias) e **bidimensional largura × comprimento** (`Telas e alambrados` e `Lonas e plásticos`).
+3. **Validação no cliente e no servidor – RF03:** bloqueio de campos vazios e valores numéricos nulos ou negativos com mensagens claras.
+4. **Persistência ACID e protocolo sequencial – RF04 / RNF06 / RNF08:** gravação transacional nas tabelas `pedidos_corte` e `historico_status_corte` com protocolo `#0001`, status inicial `SOLICITADO` e horário em `America/Bahia`.
+5. **Painel KDS do Depósito (`/deposito` e `GET /api/pedidos`) – RF05 / RNF04:** exibição da fila ativa ordenada cronologicamente (**FIFO**) com tipografia de alto contraste e codificação semântica de cores.
+
+---
+
+## Estrutura do Repositório
+
+```text
+nexo-cortes/
+├── .github/workflows/ci.yml        # Pipeline de testes on-line com PostgreSQL 16
+├── db/
+│   ├── schema.sql                  # Tabelas, constraints ACID e índice FIFO
+│   └── seed.sql                    # Pedidos de exemplo da Ferramental
+├── docs/
+│   └── planejamento-semana-1.md    # Escopo, divisão de tarefas e próximas etapas
+├── src/
+│   ├── app/
+│   │   ├── api/health/route.ts     # GET /api/health
+│   │   ├── api/pedidos/route.ts    # GET e POST /api/pedidos
+│   │   ├── deposito/page.tsx       # Painel KDS do Depósito
+│   │   ├── vendedor/page.tsx       # Tela do Vendedor
+│   │   └── page.tsx                # Portal inicial
+│   ├── components/                 # Navbar, FormularioPedido e PainelDepositoClient
+│   ├── lib/                        # Categorias, validação, conexão PG e repositório
+│   └── types/                      # Contratos TypeScript compartilhados
+├── tests/
+│   ├── validacao.test.ts           # Testes unitários (RF01–RF03)
+│   ├── pedidos-db.test.ts          # Testes de integração PostgreSQL (RF04–RF05)
+│   └── e2e-http.mjs                # Teste ponta a ponta HTTP do app em execução
+└── docker-compose.yml              # Banco PostgreSQL 16 pronto para ambiente local
+```
+
+---
+
+## Como Executar
+
+### Opção 1: Validação On-line (sem instalar nada localmente)
+
+A cada push na branch `main` (ou clicando em **Actions → Run workflow** no GitHub), o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) sobe automaticamente um PostgreSQL 16 na nuvem e executa:
+
+1. `npm run typecheck` (checagem estrita do TypeScript)
+2. `npm run test:unit` (regras de negócio RF01–RF03)
+3. `npm run test:db` (persistência ACID, protocolo sequencial e fila FIFO no PostgreSQL 16)
+4. `npm run build` (compilação de produção do Next.js)
+5. `node tests/e2e-http.mjs` (servidor Next.js rodando contra o PostgreSQL com requisições reais nas rotas `/`, `/vendedor`, `/deposito`, `/api/health` e `/api/pedidos`)
+
+### Opção 2: Execução Local (para desenvolvimento com Node.js 20+ e PostgreSQL 16)
+
+```bash
+# 1. Clonar o repositório e instalar dependências
+git clone https://github.com/afaerla/nexo-cortes.git
+cd nexo-cortes
+npm install
+
+# 2. Configurar variáveis de ambiente
+cp .env.example .env
+
+# 3. Subir o banco PostgreSQL com schema e dados iniciais (via Docker)
+docker compose up -d
+
+# 4. Rodar a aplicação em modo desenvolvimento
+npm run dev
+```
+
+Acesse `http://localhost:3000` (ou diretamente `/vendedor` e `/deposito`).
+
+### Executando os testes localmente
+
+```bash
+npm run typecheck
+npm test
+```
