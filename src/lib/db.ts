@@ -15,11 +15,16 @@ export function getPool(): Pool {
       );
     }
 
+    const isLocal =
+      connectionString.includes("localhost") ||
+      connectionString.includes("127.0.0.1");
+
     globalThis.__nexoPgPool = new Pool({
       connectionString,
-      max: 10,
+      max: 5,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      ssl: isLocal ? undefined : { rejectUnauthorized: false },
     });
   }
 
