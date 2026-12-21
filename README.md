@@ -2,6 +2,11 @@
 
 [![CI – Validação e Testes On-line](https://github.com/afaerla/nexo-cortes/actions/workflows/ci.yml/badge.svg)](https://github.com/afaerla/nexo-cortes/actions/workflows/ci.yml)
 
+- **Demonstração ao vivo (Vercel + Supabase PostgreSQL):** https://nexo-cortes-nexo-db35.vercel.app
+  - Tela do Vendedor: https://nexo-cortes-nexo-db35.vercel.app/vendedor
+  - Painel KDS do Depósito: https://nexo-cortes-nexo-db35.vercel.app/deposito
+  - Healthcheck da API/Banco: https://nexo-cortes-nexo-db35.vercel.app/api/health
+
 Aplicação Web desenvolvida pela **Equipe NEXO (Núcleo de Integração e Eficiência Operacional)** na disciplina **Núcleo Temático (ADS – UNIVASF)**, sob orientação da Profa. Dra. Ana Emilia de Melo Queiroz, para a empresa parceira **Ferramental Máquinas, Ferramentas e Parafusos Ltda.** (Juazeiro-BA).
 
 O sistema substitui as solicitações de corte feitas por áudio no WhatsApp por um fluxo web inspirado no padrão **KDS (Kitchen Display System)**, integrando a **Tela do Vendedor** ao **Painel do Depósito**.
@@ -13,17 +18,17 @@ O sistema substitui as solicitações de corte feitas por áudio no WhatsApp por
 | Integrante | Papel no Projeto |
 | --- | --- |
 | **Caio Juan da Natividade Santos** | Back-end (Node.js / Next.js API Routes / TypeScript) e contato com a empresa parceira |
-| **Isabelly Costa Silva** | Banco de Dados PostgreSQL (modelagem relacional, constraints ACID e índices FIFO) |
+| **Isabelly Costa Silva** | Banco de Dados PostgreSQL (modelagem relacional, constraints ACID, RLS e índices FIFO) |
 | **Pedro Olavo Negreiro Rodrigues** | Front-end (React / TypeScript / Tailwind CSS – Tela do Vendedor e Painel KDS do Depósito) |
-| **Rafaela da Silva Lima** | Requisitos, organização do repositório, pipeline de validação on-line e documentação/entregáveis |
+| **Rafaela da Silva Lima** | Requisitos, organização do repositório, pipeline de validação on-line, deploy e documentação/entregáveis |
 
 ---
 
 ## Stack Tecnológica
 
 - **Front-end e Back-end:** Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS
-- **Banco de Dados:** PostgreSQL 16 (via driver `pg`, com transações ACID e `TIMESTAMPTZ` no fuso `America/Bahia`)
-- **Testes e Validação On-line:** GitHub Actions CI com container oficial do PostgreSQL 16 (typecheck, testes unitários, testes de banco, build de produção e teste E2E HTTP)
+- **Banco de Dados:** PostgreSQL (via driver `pg`, hospedado no Supabase `sa-east-1` com transações ACID, RLS e `TIMESTAMPTZ` em `America/Bahia`)
+- **Hospedagem e CI On-line:** Vercel (região `gru1` São Paulo) + GitHub Actions CI com container PostgreSQL 16
 
 ---
 
@@ -70,15 +75,10 @@ nexo-cortes/
 
 ## Como Executar
 
-### Opção 1: Validação On-line (sem instalar nada localmente)
+### Opção 1: Acessar ao vivo ou validar on-line (sem instalar nada localmente)
 
-A cada push na branch `main` (ou clicando em **Actions → Run workflow** no GitHub), o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) sobe automaticamente um PostgreSQL 16 na nuvem e executa:
-
-1. `npm run typecheck` (checagem estrita do TypeScript)
-2. `npm run test:unit` (regras de negócio RF01–RF03)
-3. `npm run test:db` (persistência ACID, protocolo sequencial e fila FIFO no PostgreSQL 16)
-4. `npm run build` (compilação de produção do Next.js)
-5. `node tests/e2e-http.mjs` (servidor Next.js rodando contra o PostgreSQL com requisições reais nas rotas `/`, `/vendedor`, `/deposito`, `/api/health` e `/api/pedidos`)
+- **Aplicação em produção:** https://nexo-cortes-nexo-db35.vercel.app
+- **Testes automatizados (GitHub Actions):** a cada push na branch `main` (ou clicando em **Actions → Run workflow** no GitHub), o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) sobe automaticamente um PostgreSQL 16 na nuvem e executa `typecheck`, `test:unit`, `test:db`, `build` e `node tests/e2e-http.mjs`.
 
 ### Opção 2: Execução Local (para desenvolvimento com Node.js 20+ e PostgreSQL 16)
 
