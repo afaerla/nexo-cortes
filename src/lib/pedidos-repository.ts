@@ -148,9 +148,26 @@ export async function criarPedidoCorte(
 
 /**
  * Lista os pedidos ativos (SOLICITADO e EM_CORTE) ordenados cronologicamente FIFO (RF05).
+ * Aceita filtro opcional por nome do vendedor (busca parcial case-insensitive).
  */
-export async function listarFilaAtiva(): Promise<PedidoCorte[]> {
+export async function listarFilaAtiva(vendedor?: string): Promise<PedidoCorte[]> {
   const pool = getPool();
+  const filtroVendedor = vendedor?.trim();
+
+  if (filtroVendedor) {
+    const result = await pool.query<PedidoRow>(
+      `
+      SELECT *
+      FROM pedidos_corte
+      WHERE status IN ('SOLICITADO', 'EM_CORTE')
+        AND vendedor ILIKE $1
+      ORDER BY criado_em ASC, id ASC
+      `,
+      [`%${filtroVendedor}%`]
+    );
+    return result.rows.map(mapearLinhaParaPedido);
+  }
+
   const result = await pool.query<PedidoRow>(
     `
     SELECT *
@@ -164,9 +181,29 @@ export async function listarFilaAtiva(): Promise<PedidoCorte[]> {
 
 /**
  * Lista todos os pedidos recentes (mais novos primeiro) para conferência do vendedor.
+ * Aceita filtro opcional por nome do vendedor (busca parcial case-insensitive).
  */
-export async function listarPedidosRecentes(limite = 25): Promise<PedidoCorte[]> {
+export async function listarPedidosRecentes(
+  limite = 25,
+  vendedor?: string
+): Promise<PedidoCorte[]> {
   const pool = getPool();
+  const filtroVendedor = vendedor?.trim();
+
+  if (filtroVendedor) {
+    const result = await pool.query<PedidoRow>(
+      `
+      SELECT *
+      FROM pedidos_corte
+      WHERE vendedor ILIKE $1
+      ORDER BY criado_em DESC, id DESC
+      LIMIT $2
+      `,
+      [`%${filtroVendedor}%`, limite]
+    );
+    return result.rows.map(mapearLinhaParaPedido);
+  }
+
   const result = await pool.query<PedidoRow>(
     `
     SELECT *

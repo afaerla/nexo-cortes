@@ -81,6 +81,23 @@ async function run() {
   console.log(
     `✔ GET /api/pedidos retornou fila ativa FIFO com ${list.total} pedido(s)`
   );
+
+  // 6. Consultar com filtro opcional por vendedor (?vendedor=...)
+  const filterResp = await fetch(`${BASE_URL}/api/pedidos?vendedor=carlos`);
+  assert.equal(filterResp.status, 200);
+  const filtered = await filterResp.json();
+  assert.ok(
+    filtered.pedidos.some((p) => p.protocolo === created.pedido.protocolo),
+    "Filtro ?vendedor=carlos deveria retornar o pedido de Carlos Henrique"
+  );
+
+  const emptyFilterResp = await fetch(
+    `${BASE_URL}/api/pedidos?vendedor=vendedor_inexistente_xyz`
+  );
+  assert.equal(emptyFilterResp.status, 200);
+  const emptyFiltered = await emptyFilterResp.json();
+  assert.equal(emptyFiltered.total, 0);
+  console.log("✔ GET /api/pedidos?vendedor=... filtrou corretamente (ILIKE)");
 }
 
 run().catch((err) => {

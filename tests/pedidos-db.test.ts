@@ -6,6 +6,7 @@ import { closePool, getPool } from "../src/lib/db";
 import {
   criarPedidoCorte,
   listarFilaAtiva,
+  listarPedidosRecentes,
 } from "../src/lib/pedidos-repository";
 
 describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", () => {
@@ -65,5 +66,18 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
       "SELECT COUNT(*)::text AS total FROM historico_status_corte"
     );
     assert.equal(Number(historico.rows[0].total), 2);
+  });
+
+  it("filtra fila ativa e pedidos recentes por vendedor de forma case-insensitive", async () => {
+    const filaCarlos = await listarFilaAtiva("carlos");
+    assert.equal(filaCarlos.length, 1);
+    assert.equal(filaCarlos[0].vendedor, "Carlos Henrique");
+
+    const recentesFernanda = await listarPedidosRecentes(25, "FERNANDA");
+    assert.equal(recentesFernanda.length, 1);
+    assert.equal(recentesFernanda[0].vendedor, "Fernanda Alves");
+
+    const filaVazia = await listarFilaAtiva("inexistente");
+    assert.equal(filaVazia.length, 0);
   });
 });
