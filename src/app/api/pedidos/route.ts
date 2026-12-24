@@ -12,10 +12,11 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const modo = request.nextUrl.searchParams.get("modo");
+    const vendedor = request.nextUrl.searchParams.get("vendedor")?.trim() || undefined;
     const pedidos =
       modo === "recentes"
-        ? await listarPedidosRecentes()
-        : await listarFilaAtiva();
+        ? await listarPedidosRecentes(25, vendedor)
+        : await listarFilaAtiva(vendedor);
 
     return NextResponse.json({
       pedidos,
