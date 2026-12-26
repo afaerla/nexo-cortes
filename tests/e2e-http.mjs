@@ -36,7 +36,7 @@ async function run() {
       cliente: "",
       categoria: "fios_cabos_eletricos",
       produto: "",
-      medidaLinear: -5,
+      medida: -5,
       unidade: "m",
       quantidade: 0,
     }),
@@ -44,7 +44,7 @@ async function run() {
   assert.equal(invalidResp.status, 400);
   const invalidBody = await invalidResp.json();
   assert.ok(invalidBody.erros?.vendedor);
-  assert.ok(invalidBody.erros?.medidaLinear);
+  assert.ok(invalidBody.erros?.medida);
   console.log("✔ POST /api/pedidos bloqueou payload inválido com HTTP 400 (RF03)");
 
   // 4. Criar pedido linear válido (RF01, RF02, RF04)
@@ -56,7 +56,7 @@ async function run() {
       cliente: "Construtora Vale do Sol",
       categoria: "mangueiras_tubos",
       produto: 'Mangueira Trançada 1/2"',
-      medidaLinear: 12.5,
+      medida: 12.5,
       unidade: "m",
       quantidade: 2,
       observacao: "Teste E2E on-line",

@@ -41,13 +41,12 @@ export default function HomePage() {
           <ul className="mt-3 space-y-2 text-sm text-slate-700">
             <li>
               <strong>RF01:</strong> Cadastro estruturado de pedido de corte
-              (vendedor, cliente, categoria, produto, medida, unidade e
-              quantidade).
+              (vendedor, cliente, categoria, produto, comprimento, unidade e
+              quantidade de peças).
             </li>
             <li>
-              <strong>RF02:</strong> Adaptação dinâmica de medidas para os 7
-              grupos comerciais (linear vs. bidimensional largura ×
-              comprimento).
+              <strong>RF02:</strong> Seleção entre os 7 grupos comerciais da
+              Ferramental com medida linear única (largura fixa por item).
             </li>
             <li>
               <strong>RF03:</strong> Validação de campos obrigatórios e valores

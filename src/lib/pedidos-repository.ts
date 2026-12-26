@@ -9,7 +9,6 @@ import type {
   PedidoCorte,
   PedidoValidado,
   StatusCorte,
-  TipoMedida,
   UnidadeMedida,
 } from "../types/corte";
 
@@ -18,11 +17,8 @@ interface PedidoRow {
   vendedor: string;
   cliente: string;
   categoria: CategoriaMaterialId;
-  tipo_medida: TipoMedida;
   produto: string;
-  medida_linear: string | null;
-  largura: string | null;
-  comprimento: string | null;
+  medida: string;
   unidade: UnidadeMedida;
   quantidade: number;
   observacao: string | null;
@@ -33,11 +29,7 @@ interface PedidoRow {
 
 function mapearLinhaParaPedido(row: PedidoRow): PedidoCorte {
   const id = Number(row.id);
-  const medidaLinear =
-    row.medida_linear !== null ? Number(row.medida_linear) : null;
-  const largura = row.largura !== null ? Number(row.largura) : null;
-  const comprimento =
-    row.comprimento !== null ? Number(row.comprimento) : null;
+  const medida = Number(row.medida);
   const categoriaInfo = obterCategoriaPorId(row.categoria);
 
   return {
@@ -47,19 +39,10 @@ function mapearLinhaParaPedido(row: PedidoRow): PedidoCorte {
     cliente: row.cliente,
     categoria: row.categoria,
     categoriaNome: categoriaInfo?.nome ?? row.categoria,
-    tipoMedida: row.tipo_medida,
     produto: row.produto,
-    medidaLinear,
-    largura,
-    comprimento,
+    medida,
     unidade: row.unidade,
-    medidaFormatada: formatarMedida({
-      tipoMedida: row.tipo_medida,
-      medidaLinear,
-      largura,
-      comprimento,
-      unidade: row.unidade,
-    }),
+    medidaFormatada: formatarMedida(medida, row.unidade),
     quantidade: Number(row.quantidade),
     observacao: row.observacao,
     status: row.status,
@@ -93,28 +76,22 @@ export async function criarPedidoCorte(
         vendedor,
         cliente,
         categoria,
-        tipo_medida,
         produto,
-        medida_linear,
-        largura,
-        comprimento,
+        medida,
         unidade,
         quantidade,
         observacao,
         status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'SOLICITADO')
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'SOLICITADO')
       RETURNING *
       `,
       [
         dados.vendedor,
         dados.cliente,
         dados.categoria,
-        dados.tipoMedida,
         dados.produto,
-        dados.medidaLinear,
-        dados.largura,
-        dados.comprimento,
+        dados.medida,
         dados.unidade,
         dados.quantidade,
         dados.observacao,
