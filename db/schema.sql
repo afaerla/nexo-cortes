@@ -50,6 +50,13 @@ CREATE TABLE IF NOT EXISTS pedidos_corte (
   )
 );
 
+-- Campos operacionais da Ferramental. O ALTER também atualiza bancos existentes.
+ALTER TABLE pedidos_corte
+  ADD COLUMN IF NOT EXISTS pedido_venda VARCHAR(40),
+  ADD COLUMN IF NOT EXISTS local_material VARCHAR(20) NOT NULL DEFAULT 'expedicao'
+    CONSTRAINT chk_pedidos_corte_local_material
+    CHECK (local_material IN ('expedicao', 'conferencia'));
+
 -- Auditoria de transições de status com timestamp em fuso local (RNF08 / RF07)
 CREATE TABLE IF NOT EXISTS historico_status_corte (
   id BIGSERIAL PRIMARY KEY,

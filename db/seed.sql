@@ -13,6 +13,8 @@ INSERT INTO pedidos_corte (
   comprimento,
   unidade,
   quantidade,
+  pedido_venda,
+  local_material,
   observacao,
   status
 )
@@ -28,6 +30,8 @@ VALUES
     NULL,
     'm',
     2,
+    'PV-1041',
+    'expedicao',
     'Cliente aguardando no balcão',
     'SOLICITADO'
   ),
@@ -42,6 +46,8 @@ VALUES
     12.00,
     'm',
     1,
+    'PV-1042',
+    'conferencia',
     'Enrolar firme para transporte em picape',
     'SOLICITADO'
   ),
@@ -56,6 +62,8 @@ VALUES
     NULL,
     'm',
     3,
+    'PV-1043',
+    'expedicao',
     NULL,
     'EM_CORTE'
   );
