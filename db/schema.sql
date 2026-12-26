@@ -21,41 +21,85 @@ CREATE TABLE IF NOT EXISTS pedidos_corte (
       'lonas_plasticos'
     )
   ),
-  tipo_medida VARCHAR(20) NOT NULL CHECK (tipo_medida IN ('linear', 'bidimensional')),
   produto VARCHAR(160) NOT NULL CHECK (char_length(trim(produto)) > 0),
-  medida_linear NUMERIC(10, 2) CHECK (medida_linear IS NULL OR medida_linear > 0),
-  largura NUMERIC(10, 2) CHECK (largura IS NULL OR largura > 0),
-  comprimento NUMERIC(10, 2) CHECK (comprimento IS NULL OR comprimento > 0),
+  medida NUMERIC(10, 2) NOT NULL CHECK (medida > 0),
   unidade VARCHAR(5) NOT NULL CHECK (unidade IN ('m', 'cm')),
   quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+  pedido_venda VARCHAR(40),
+  local_material VARCHAR(20) NOT NULL DEFAULT 'expedicao'
+    CONSTRAINT chk_pedidos_corte_local_material
+    CHECK (local_material IN ('expedicao', 'conferencia')),
   observacao VARCHAR(300),
   status VARCHAR(20) NOT NULL DEFAULT 'SOLICITADO' CHECK (
     status IN ('SOLICITADO', 'EM_CORTE', 'PRONTO', 'CANCELADO')
   ),
   criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT chk_dimensoes_por_tipo CHECK (
-    (
-      tipo_medida = 'linear'
-      AND medida_linear IS NOT NULL
-      AND largura IS NULL
-      AND comprimento IS NULL
-    )
-    OR (
-      tipo_medida = 'bidimensional'
-      AND medida_linear IS NULL
-      AND largura IS NOT NULL
-      AND comprimento IS NOT NULL
-    )
-  )
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Campos operacionais da Ferramental. O ALTER também atualiza bancos existentes.
+-- Campos operacionais da Ferramental e migração idempotente de bancos existentes
+-- para medida linear única (lonas e telas possuem largura fixa por item).
 ALTER TABLE pedidos_corte
   ADD COLUMN IF NOT EXISTS pedido_venda VARCHAR(40),
-  ADD COLUMN IF NOT EXISTS local_material VARCHAR(20) NOT NULL DEFAULT 'expedicao'
-    CONSTRAINT chk_pedidos_corte_local_material
-    CHECK (local_material IN ('expedicao', 'conferencia'));
+  ADD COLUMN IF NOT EXISTS local_material VARCHAR(20) NOT NULL DEFAULT 'expedicao';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'chk_pedidos_corte_local_material'
+      AND conrelid = 'pedidos_corte'::regclass
+  ) THEN
+    ALTER TABLE pedidos_corte
+      ADD CONSTRAINT chk_pedidos_corte_local_material
+      CHECK (local_material IN ('expedicao', 'conferencia'));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'pedidos_corte'
+      AND column_name = 'medida'
+  ) THEN
+    ALTER TABLE pedidos_corte ADD COLUMN medida NUMERIC(10, 2);
+
+    IF EXISTS (
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND table_name = 'pedidos_corte'
+        AND column_name = 'medida_linear'
+    ) THEN
+      UPDATE pedidos_corte
+      SET medida = COALESCE(medida_linear, comprimento, largura)
+      WHERE medida IS NULL;
+    END IF;
+
+    ALTER TABLE pedidos_corte
+      ALTER COLUMN medida SET NOT NULL;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'chk_pedidos_corte_medida_positiva'
+      AND conrelid = 'pedidos_corte'::regclass
+  ) THEN
+    ALTER TABLE pedidos_corte
+      ADD CONSTRAINT chk_pedidos_corte_medida_positiva
+      CHECK (medida > 0);
+  END IF;
+END
+$$;
+
+ALTER TABLE pedidos_corte
+  DROP CONSTRAINT IF EXISTS chk_dimensoes_por_tipo,
+  DROP COLUMN IF EXISTS tipo_medida,
+  DROP COLUMN IF EXISTS medida_linear,
+  DROP COLUMN IF EXISTS largura,
+  DROP COLUMN IF EXISTS comprimento;
 
 -- Auditoria de transições de status com timestamp em fuso local (RNF08 / RF07)
 CREATE TABLE IF NOT EXISTS historico_status_corte (

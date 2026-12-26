@@ -27,7 +27,7 @@ function ehUnidadeValida(valor: unknown): valor is UnidadeMedida {
 }
 
 /**
- * Valida todos os campos obrigatórios e regras de medida por categoria (RF01, RF02, RF03).
+ * Valida todos os campos obrigatórios e regras de medida linear única (RF01, RF02, RF03).
  */
 export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoValidacao {
   const erros: Record<string, string> = {};
@@ -62,6 +62,11 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
     erros.unidade = "Selecione uma unidade de medida válida (m ou cm).";
   }
 
+  const medidaNum = parseNumeroPositivo(input.medida);
+  if (medidaNum === null || medidaNum <= 0) {
+    erros.medida = "Informe uma medida (comprimento) maior que zero.";
+  }
+
   const quantidadeNum = parseNumeroPositivo(input.quantidade);
   if (
     quantidadeNum === null ||
@@ -71,41 +76,19 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
     erros.quantidade = "Informe uma quantidade inteira maior que zero.";
   }
 
-  let medidaLinear: number | null = null;
-  let largura: number | null = null;
-  let comprimento: number | null = null;
-
-  if (categoria) {
-    if (categoria.tipoMedida === "linear") {
-      const m = parseNumeroPositivo(input.medidaLinear);
-      if (m === null || m <= 0) {
-        erros.medidaLinear = "Informe uma medida linear maior que zero.";
-      } else {
-        medidaLinear = Number(m.toFixed(2));
-      }
-    } else {
-      const l = parseNumeroPositivo(input.largura);
-      const c = parseNumeroPositivo(input.comprimento);
-      if (l === null || l <= 0) {
-        erros.largura = "Informe uma largura maior que zero.";
-      } else {
-        largura = Number(l.toFixed(2));
-      }
-      if (c === null || c <= 0) {
-        erros.comprimento = "Informe um comprimento maior que zero.";
-      } else {
-        comprimento = Number(c.toFixed(2));
-      }
-    }
-  }
-
   const observacaoBruta =
     typeof input.observacao === "string" ? input.observacao.trim() : "";
   if (observacaoBruta.length > 300) {
     erros.observacao = "A observação deve ter no máximo 300 caracteres.";
   }
 
-  if (Object.keys(erros).length > 0 || !categoria || !ehUnidadeValida(input.unidade) || quantidadeNum === null) {
+  if (
+    Object.keys(erros).length > 0 ||
+    !categoria ||
+    !ehUnidadeValida(input.unidade) ||
+    medidaNum === null ||
+    quantidadeNum === null
+  ) {
     return { valido: false, erros };
   }
 
@@ -116,11 +99,8 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
       vendedor,
       cliente,
       categoria: categoria.id,
-      tipoMedida: categoria.tipoMedida,
       produto,
-      medidaLinear,
-      largura,
-      comprimento,
+      medida: Number(medidaNum.toFixed(2)),
       unidade: input.unidade,
       quantidade: quantidadeNum,
       observacao: observacaoBruta ? observacaoBruta : null,

@@ -19,9 +19,7 @@ interface FormState {
   cliente: string;
   categoria: CategoriaMaterialId;
   produto: string;
-  medidaLinear: string;
-  largura: string;
-  comprimento: string;
+  medida: string;
   unidade: UnidadeMedida;
   quantidade: string;
   observacao: string;
@@ -32,9 +30,7 @@ const ESTADO_INICIAL: FormState = {
   cliente: "",
   categoria: "fios_cabos_eletricos",
   produto: "",
-  medidaLinear: "",
-  largura: "",
-  comprimento: "",
+  medida: "",
   unidade: "m",
   quantidade: "1",
   observacao: "",
@@ -50,7 +46,6 @@ export function FormularioPedido() {
   const [carregandoLista, setCarregandoLista] = useState(true);
 
   const categoriaAtual = obterCategoriaPorId(form.categoria)!;
-  const ehBidimensional = categoriaAtual.tipoMedida === "bidimensional";
 
   const carregarRecentes = useCallback(async () => {
     setCarregandoLista(true);
@@ -63,7 +58,7 @@ export function FormularioPedido() {
         setRecentes(data.pedidos ?? []);
       }
     } catch {
-      // Silencioso no esqueleto inicial; o erro de banco aparecerá ao submeter
+      // Erro de banco exibido ao submeter
     } finally {
       setCarregandoLista(false);
     }
@@ -79,16 +74,10 @@ export function FormularioPedido() {
       ...prev,
       categoria: novaCategoria,
       unidade: info?.unidadePadrao ?? prev.unidade,
-      medidaLinear: "",
-      largura: "",
-      comprimento: "",
     }));
     setErros((prev) => {
       const proximo = { ...prev };
       delete proximo.categoria;
-      delete proximo.medidaLinear;
-      delete proximo.largura;
-      delete proximo.comprimento;
       return proximo;
     });
   }
@@ -103,9 +92,7 @@ export function FormularioPedido() {
       cliente: form.cliente,
       categoria: form.categoria,
       produto: form.produto,
-      medidaLinear: ehBidimensional ? null : form.medidaLinear,
-      largura: ehBidimensional ? form.largura : null,
-      comprimento: ehBidimensional ? form.comprimento : null,
+      medida: form.medida,
       unidade: form.unidade,
       quantidade: form.quantidade,
       observacao: form.observacao,
@@ -128,9 +115,7 @@ export function FormularioPedido() {
           cliente: form.cliente,
           categoria: form.categoria,
           produto: form.produto,
-          medidaLinear: ehBidimensional ? null : form.medidaLinear,
-          largura: ehBidimensional ? form.largura : null,
-          comprimento: ehBidimensional ? form.comprimento : null,
+          medida: form.medida,
           unidade: form.unidade,
           quantidade: form.quantidade,
           observacao: form.observacao,
@@ -274,11 +259,7 @@ export function FormularioPedido() {
               >
                 {CATEGORIAS_MATERIAL.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.nome} (
-                    {cat.tipoMedida === "bidimensional"
-                      ? "Largura × Comprimento"
-                      : "Medida linear"}
-                    )
+                    {cat.nome}
                   </option>
                 ))}
               </select>
@@ -311,98 +292,33 @@ export function FormularioPedido() {
 
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Dimensões do corte (
-                {ehBidimensional
-                  ? "Bidimensional: Largura × Comprimento"
-                  : "Linear"}
-                )
+                Medida do corte (comprimento)
               </p>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                {!ehBidimensional ? (
-                  <div>
-                    <label
-                      htmlFor="medidaLinear"
-                      className="mb-1 block text-sm font-semibold text-slate-700"
-                    >
-                      Medida ({form.unidade}) *
-                    </label>
-                    <input
-                      id="medidaLinear"
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={form.medidaLinear}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, medidaLinear: e.target.value }))
-                      }
-                      placeholder="Ex.: 15.5"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none"
-                    />
-                    {erros.medidaLinear && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {erros.medidaLinear}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <div>
-                      <label
-                        htmlFor="largura"
-                        className="mb-1 block text-sm font-semibold text-slate-700"
-                      >
-                        Largura ({form.unidade}) *
-                      </label>
-                      <input
-                        id="largura"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={form.largura}
-                        onChange={(e) =>
-                          setForm((p) => ({ ...p, largura: e.target.value }))
-                        }
-                        placeholder="Ex.: 1.5"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none"
-                      />
-                      {erros.largura && (
-                        <p className="mt-1 text-xs text-red-600">
-                          {erros.largura}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="comprimento"
-                        className="mb-1 block text-sm font-semibold text-slate-700"
-                      >
-                        Comprimento ({form.unidade}) *
-                      </label>
-                      <input
-                        id="comprimento"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={form.comprimento}
-                        onChange={(e) =>
-                          setForm((p) => ({
-                            ...p,
-                            comprimento: e.target.value,
-                          }))
-                        }
-                        placeholder="Ex.: 12"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none"
-                      />
-                      {erros.comprimento && (
-                        <p className="mt-1 text-xs text-red-600">
-                          {erros.comprimento}
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
+                <div>
+                  <label
+                    htmlFor="medida"
+                    className="mb-1 block text-sm font-semibold text-slate-700"
+                  >
+                    Comprimento ({form.unidade}) *
+                  </label>
+                  <input
+                    id="medida"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={form.medida}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, medida: e.target.value }))
+                    }
+                    placeholder="Ex.: 15.5"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none"
+                  />
+                  {erros.medida && (
+                    <p className="mt-1 text-xs text-red-600">{erros.medida}</p>
+                  )}
+                </div>
 
                 <div>
                   <label

@@ -7,8 +7,6 @@ export type CategoriaMaterialId =
   | "telas_alambrados"
   | "lonas_plasticos";
 
-export type TipoMedida = "linear" | "bidimensional";
-
 export type UnidadeMedida = "m" | "cm";
 
 export type StatusCorte = "SOLICITADO" | "EM_CORTE" | "PRONTO" | "CANCELADO";
@@ -16,7 +14,6 @@ export type StatusCorte = "SOLICITADO" | "EM_CORTE" | "PRONTO" | "CANCELADO";
 export interface CategoriaMaterial {
   id: CategoriaMaterialId;
   nome: string;
-  tipoMedida: TipoMedida;
   unidadePadrao: UnidadeMedida;
   exemploProduto: string;
 }
@@ -26,9 +23,7 @@ export interface NovoPedidoInput {
   cliente: string;
   categoria: CategoriaMaterialId;
   produto: string;
-  medidaLinear?: number | string | null;
-  largura?: number | string | null;
-  comprimento?: number | string | null;
+  medida: number | string;
   unidade: UnidadeMedida;
   quantidade: number | string;
   observacao?: string | null;
@@ -38,11 +33,8 @@ export interface PedidoValidado {
   vendedor: string;
   cliente: string;
   categoria: CategoriaMaterialId;
-  tipoMedida: TipoMedida;
   produto: string;
-  medidaLinear: number | null;
-  largura: number | null;
-  comprimento: number | null;
+  medida: number;
   unidade: UnidadeMedida;
   quantidade: number;
   observacao: string | null;
@@ -55,11 +47,8 @@ export interface PedidoCorte {
   cliente: string;
   categoria: CategoriaMaterialId;
   categoriaNome: string;
-  tipoMedida: TipoMedida;
   produto: string;
-  medidaLinear: number | null;
-  largura: number | null;
-  comprimento: number | null;
+  medida: number;
   unidade: UnidadeMedida;
   medidaFormatada: string;
   quantidade: number;
