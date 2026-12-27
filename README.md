@@ -44,15 +44,15 @@ O que já está implementado e validado neste primeiro incremento:
 
 ---
 
-## Segundo Incremento (em andamento)
+## Segundo Incremento (Etapa 4 – Semana 2)
 
-Já disponível no front-end:
+Evoluções integradas na `main` e publicadas em produção:
 
 1. **Busca nas solicitações recentes (`/vendedor`):** filtro por protocolo, cliente ou vendedor, sem diferenciar acentos e maiúsculas.
 2. **Status das solicitações (`/vendedor`):** cores e ícones distintos para Solicitado, Em corte, Pronto e Cancelado. A lista é atualizada ao abrir a tela, ao registrar um pedido ou pelo botão **Atualizar**.
-3. **Ações de corte (`/deposito`) – RF07, parcial:** botões **Iniciar corte** e **Marcar pronto**, com um modal que pede o operador responsável. A fila é recarregada após cada ação e um alerta informa quando outro operador já atualizou o pedido (HTTP 409).
-
-> **Atenção:** as mudanças de status ainda são **simuladas**. Elas ficam apenas no navegador e não são gravadas no banco até a rota `PATCH /api/pedidos/[id]/status` ser implementada. Veja o [contrato esperado e como desligar a simulação](docs/planejamento-semana-1.md#4-integração-da-transição-de-status-rf07).
+3. **Ações de corte (`/deposito` e `PATCH /api/pedidos/[id]/status`) – RF07:** botões **Iniciar corte** e **Marcar pronto**, com modal que solicita o operador responsável. As transições (`SOLICITADO → EM_CORTE → PRONTO`) são gravadas no PostgreSQL em transação ACID com registro em `historico_status_corte` e trava atômica contra concorrência (HTTP `409`).
+4. **Filtro opcional por vendedor (`GET /api/pedidos?vendedor=...`):** suporte a busca parcial case-insensitive na fila ativa e nas solicitações recentes.
+5. **Padronização do contrato da API:** campos `localMaterial` e `pedidoVenda` em `camelCase` no TypeScript, React e JSON da API, com mapeamento isolado para `snake_case` no repositório SQL.
 
 ---
 
@@ -69,18 +69,19 @@ nexo-cortes/
 │   └── planejamento-semana-1.md    # Escopo, divisão de tarefas e próximas etapas
 ├── src/
 │   ├── app/
-│   │   ├── api/health/route.ts     # GET /api/health
-│   │   ├── api/pedidos/route.ts    # GET e POST /api/pedidos
-│   │   ├── deposito/page.tsx       # Painel KDS do Depósito
-│   │   ├── vendedor/page.tsx       # Tela do Vendedor
-│   │   └── page.tsx                # Portal inicial
+│   │   ├── api/health/route.ts               # GET /api/health
+│   │   ├── api/pedidos/route.ts              # GET e POST /api/pedidos
+│   │   ├── api/pedidos/[id]/status/route.ts  # PATCH /api/pedidos/[id]/status (RF07)
+│   │   ├── deposito/page.tsx                 # Painel KDS do Depósito
+│   │   ├── vendedor/page.tsx                 # Tela do Vendedor
+│   │   └── page.tsx                          # Portal inicial
 │   ├── components/                 # Navbar, FormularioPedido e PainelDepositoClient
 │   │   └── widgets/                # Componentes pequenos que compõem as telas (badges, modal, alerta)
 │   ├── lib/                        # Categorias, validação, status, conexão PG e repositório
 │   └── types/                      # Contratos TypeScript compartilhados
 ├── tests/
 │   ├── validacao.test.ts           # Testes unitários (RF01–RF03)
-│   ├── pedidos-db.test.ts          # Testes de integração PostgreSQL (RF04–RF05)
+│   ├── pedidos-db.test.ts          # Testes de integração PostgreSQL (RF04–RF05, RF07)
 │   └── e2e-http.mjs                # Teste ponta a ponta HTTP do app em execução
 └── docker-compose.yml              # Banco PostgreSQL 16 pronto para ambiente local
 ```
