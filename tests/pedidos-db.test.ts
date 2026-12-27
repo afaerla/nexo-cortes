@@ -141,4 +141,38 @@ describe("RF04, RF05, RF07, RNF06 e RNF08 – Persistência PostgreSQL, fila FIF
     // 2 criações iniciais + 1 início de corte (sem conflito) + 1 conclusão
     assert.equal(Number(historico.rows[0].total), 4);
   });
+
+  it("rejeita inserções e atualizações inválidas via constraints CHECK (RNF06)", async () => {
+    const pool = getPool();
+
+    const casosInvalidos: Array<{ nome: string; sql: string }> = [
+      {
+        nome: "medida <= 0",
+        sql: `INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+              VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 0, 'm', 1, 'expedicao')`,
+      },
+      {
+        nome: "quantidade <= 0",
+        sql: `INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+              VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 10, 'm', 0, 'expedicao')`,
+      },
+      {
+        nome: "local_material inválido",
+        sql: `INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+              VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 10, 'm', 1, 'almoxarifado')`,
+      },
+      {
+        nome: "status fora do CHECK",
+        sql: `UPDATE pedidos_corte SET status = 'FINALIZADO' WHERE id = 2`,
+      },
+    ];
+
+    for (const caso of casosInvalidos) {
+      await assert.rejects(
+        () => pool.query(caso.sql),
+        (err: { code?: string }) => err.code === "23514",
+        `Esperava violação CHECK (23514) para: ${caso.nome}`,
+      );
+    }
+  });
 });
