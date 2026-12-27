@@ -46,7 +46,10 @@ jobs:
 
       - name: Verificar tipagem TypeScript (strict)
         run: npm run typecheck
-
+        
+      - name: Verificar ESLint e formatação Prettier
+        run: npx eslint src
+        
       - name: Executar testes unitários (RF01, RF02, RF03)
         run: npm run test:unit
 
