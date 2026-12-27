@@ -6,6 +6,7 @@ import {
   formatarHorarioBahia,
   obterCategoriaPorId,
 } from "@/lib/categorias";
+import { normalizarTexto } from "@/lib/utils";
 import { validarNovoPedido } from "@/lib/validacao";
 import {
   LOCAL_MATERIAL,
@@ -14,6 +15,7 @@ import {
   type PedidoCorte,
   type UnidadeMedida,
 } from "@/types/corte";
+import { Search } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 export interface FormState {
@@ -42,6 +44,17 @@ const ESTADO_INICIAL: FormState = {
   pedidoDeVenda: "",
 };
 
+function filtrarPedidos(pedidos: PedidoCorte[], busca: string): PedidoCorte[] {
+  const termo = normalizarTexto(busca).trim().replace(/^#\s*/, "");
+  if (!termo) return pedidos;
+
+  return pedidos.filter((p) =>
+    [p.protocolo, p.cliente, p.vendedor].some((campo) =>
+      normalizarTexto(campo).includes(termo),
+    ),
+  );
+}
+
 export function FormularioPedido() {
   const [form, setForm] = useState<FormState>(ESTADO_INICIAL);
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -50,8 +63,10 @@ export function FormularioPedido() {
   const [pedidoCriado, setPedidoCriado] = useState<PedidoCorte | null>(null);
   const [recentes, setRecentes] = useState<PedidoCorte[]>([]);
   const [carregandoLista, setCarregandoLista] = useState(true);
+  const [busca, setBusca] = useState("");
 
   const categoriaAtual = obterCategoriaPorId(form.categoria)!;
+  const pedidosFiltrados = filtrarPedidos(recentes, busca);
 
   const carregarRecentes = useCallback(async () => {
     setCarregandoLista(true);
@@ -482,15 +497,36 @@ export function FormularioPedido() {
             </button>
           </div>
 
+          <div className="relative mb-4">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              id="buscaPedidos"
+              type="search"
+              aria-label="Buscar solicitações por protocolo, cliente ou vendedor"
+              autoComplete="off"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Protocolo, cliente ou vendedor"
+              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
+            />
+          </div>
+
           {carregandoLista ? (
             <p className="text-sm text-slate-500">Carregando solicitações...</p>
           ) : recentes.length === 0 ? (
             <p className="text-sm text-slate-500">
               Nenhum pedido cadastrado ainda.
             </p>
+          ) : pedidosFiltrados.length === 0 ? (
+            <p role="status" className="break-words text-sm text-slate-500">
+              Nenhuma solicitação encontrada para &quot;{busca.trim()}&quot;.
+            </p>
           ) : (
             <ul className="space-y-3">
-              {recentes.map((p) => (
+              {pedidosFiltrados.map((p) => (
                 <li
                   key={p.id}
                   className="rounded-lg border border-slate-200 p-3 text-sm"
