@@ -11,7 +11,11 @@ export type UnidadeMedida = "m" | "cm";
 
 export type StatusCorte = "SOLICITADO" | "EM_CORTE" | "PRONTO" | "CANCELADO";
 
+export type StatusTransicao = "EM_CORTE" | "PRONTO";
+
 export type LocalMaterialId = "expedicao" | "conferencia";
+
+export type LocalMaterial = LocalMaterialId;
 
 export const LOCAL_MATERIAL: readonly { id: LocalMaterialId; label: string }[] =
   [
@@ -34,9 +38,9 @@ export interface NovoPedidoInput {
   medida: number | string;
   unidade: UnidadeMedida;
   quantidade: number | string;
-  localDoMaterial: string;
+  localMaterial?: LocalMaterial | string | null;
   observacao?: string | null;
-  pedidoDeVenda?: string | null;
+  pedidoVenda?: string | null;
 }
 
 export interface PedidoValidado {
@@ -47,9 +51,19 @@ export interface PedidoValidado {
   medida: number;
   unidade: UnidadeMedida;
   quantidade: number;
-  localDoMaterial: string;
+  localMaterial: LocalMaterial;
   observacao: string | null;
-  pedidoDeVenda: string | null;
+  pedidoVenda: string | null;
+}
+
+export interface AtualizarStatusInput {
+  statusNovo: string;
+  responsavel: string;
+}
+
+export interface AtualizarStatusValidado {
+  statusNovo: StatusTransicao;
+  responsavel: string;
 }
 
 export interface PedidoCorte {
@@ -65,8 +79,8 @@ export interface PedidoCorte {
   medidaFormatada: string;
   quantidade: number;
   observacao: string | null;
-  pedido_venda: string | null;
-  local_material: string;
+  pedidoVenda: string | null;
+  localMaterial: LocalMaterial;
   status: StatusCorte;
   criadoEm: string;
   atualizadoEm: string;

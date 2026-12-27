@@ -4,12 +4,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { closePool, getPool } from "../src/lib/db";
 import {
+  atualizarStatusPedido,
   criarPedidoCorte,
   listarFilaAtiva,
   listarPedidosRecentes,
 } from "../src/lib/pedidos-repository";
 
-describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", () => {
+describe("RF04, RF05, RF07, RNF06 e RNF08 – Persistência PostgreSQL, fila FIFO e status", () => {
   before(async () => {
     const pool = getPool();
     const schemaPath = path.resolve(process.cwd(), "db/schema.sql");
@@ -31,9 +32,9 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
       medida: 25,
       unidade: "m",
       quantidade: 2,
-      localDoMaterial: "conferencia",
+      localMaterial: "conferencia",
       observacao: "Primeiro pedido da fila",
-      pedidoDeVenda: "PV-1042",
+      pedidoVenda: "PV-1042",
     });
 
     const segundo = await criarPedidoCorte({
@@ -44,9 +45,9 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
       medida: 12,
       unidade: "m",
       quantidade: 1,
-      localDoMaterial: "expedicao",
+      localMaterial: "expedicao",
       observacao: null,
-      pedidoDeVenda: null,
+      pedidoVenda: null,
     });
 
     assert.equal(primeiro.protocolo, "#0001");
@@ -58,14 +59,14 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
     assert.equal(fila.length, 2);
     assert.equal(fila[0].protocolo, "#0001");
     assert.equal(fila[1].protocolo, "#0002");
-    assert.equal(fila[0].local_material, "conferencia");
-    assert.equal(fila[0].pedido_venda, "PV-1042");
-    assert.equal(fila[1].local_material, "expedicao");
-    assert.equal(fila[1].pedido_venda, null);
+    assert.equal(fila[0].localMaterial, "conferencia");
+    assert.equal(fila[0].pedidoVenda, "PV-1042");
+    assert.equal(fila[1].localMaterial, "expedicao");
+    assert.equal(fila[1].pedidoVenda, null);
 
     const pool = getPool();
     const historico = await pool.query<{ total: string }>(
-      "SELECT COUNT(*)::text AS total FROM historico_status_corte"
+      "SELECT COUNT(*)::text AS total FROM historico_status_corte",
     );
     assert.equal(Number(historico.rows[0].total), 2);
   });
@@ -81,5 +82,63 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
 
     const filaVazia = await listarFilaAtiva("inexistente");
     assert.equal(filaVazia.length, 0);
+  });
+
+  it("atualiza status com trava atômica contra concorrência e registra auditoria (RF07)", async () => {
+    const naoEncontrado = await atualizarStatusPedido(
+      999999,
+      "EM_CORTE",
+      "João",
+    );
+    assert.deepEqual(naoEncontrado, { ok: false, motivo: "NAO_ENCONTRADO" });
+
+    const puloInvalido = await atualizarStatusPedido(1, "PRONTO", "João");
+    assert.deepEqual(puloInvalido, {
+      ok: false,
+      motivo: "TRANSICAO_INVALIDA",
+      statusAtual: "SOLICITADO",
+    });
+
+    const [tentativaA, tentativaB] = await Promise.all([
+      atualizarStatusPedido(1, "EM_CORTE", "João"),
+      atualizarStatusPedido(1, "EM_CORTE", "Maria"),
+    ]);
+
+    const sucessos = [tentativaA, tentativaB].filter((r) => r.ok);
+    const conflitos = [tentativaA, tentativaB].filter((r) => !r.ok);
+
+    assert.equal(sucessos.length, 1);
+    assert.equal(conflitos.length, 1);
+    assert.equal(sucessos[0].pedido.status, "EM_CORTE");
+    assert.deepEqual(conflitos[0], {
+      ok: false,
+      motivo: "TRANSICAO_INVALIDA",
+      statusAtual: "EM_CORTE",
+    });
+
+    const conclusao = await atualizarStatusPedido(1, "PRONTO", "João");
+    assert.equal(conclusao.ok, true);
+    if (conclusao.ok) {
+      assert.equal(conclusao.pedido.status, "PRONTO");
+    }
+
+    const filaAtiva = await listarFilaAtiva();
+    assert.equal(
+      filaAtiva.some((p) => p.id === 1),
+      false,
+    );
+
+    const recentes = await listarPedidosRecentes(25);
+    assert.equal(
+      recentes.some((p) => p.id === 1 && p.status === "PRONTO"),
+      true,
+    );
+
+    const pool = getPool();
+    const historico = await pool.query<{ total: string }>(
+      "SELECT COUNT(*)::text AS total FROM historico_status_corte",
+    );
+    // 2 criações iniciais + 1 início de corte (sem conflito) + 1 conclusão
+    assert.equal(Number(historico.rows[0].total), 4);
   });
 });
