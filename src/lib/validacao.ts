@@ -103,8 +103,8 @@ export function validarNovoPedido(
   const pedidoDeVendaBruto =
     typeof input.pedidoDeVenda === "string" ? input.pedidoDeVenda.trim() : "";
 
-  if (pedidoDeVendaBruto.length > 300) {
-    erros.observacao = "A observação deve ter no máximo 300 caracteres.";
+  if (pedidoDeVendaBruto.length > 40) {
+    erros.pedidoDeVenda = "O pedido de venda deve ter no máximo 40 caracteres.";
   }
 
   if (

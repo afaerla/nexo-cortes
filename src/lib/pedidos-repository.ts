@@ -1,9 +1,3 @@
-import { getPool } from "./db";
-import {
-  formatarMedida,
-  formatarProtocolo,
-  obterCategoriaPorId,
-} from "./categorias";
 import type {
   CategoriaMaterialId,
   PedidoCorte,
@@ -11,6 +5,12 @@ import type {
   StatusCorte,
   UnidadeMedida,
 } from "../types/corte";
+import {
+  formatarMedida,
+  formatarProtocolo,
+  obterCategoriaPorId,
+} from "./categorias";
+import { getPool } from "./db";
 
 interface PedidoRow {
   id: string;
@@ -22,6 +22,8 @@ interface PedidoRow {
   unidade: UnidadeMedida;
   quantidade: number;
   observacao: string | null;
+  pedido_venda: string | null;
+  local_material: string;
   status: StatusCorte;
   criado_em: Date | string;
   atualizado_em: Date | string;
@@ -45,6 +47,8 @@ function mapearLinhaParaPedido(row: PedidoRow): PedidoCorte {
     medidaFormatada: formatarMedida(medida, row.unidade),
     quantidade: Number(row.quantidade),
     observacao: row.observacao,
+    pedido_venda: row.pedido_venda,
+    local_material: row.local_material,
     status: row.status,
     criadoEm:
       row.criado_em instanceof Date
@@ -62,7 +66,7 @@ function mapearLinhaParaPedido(row: PedidoRow): PedidoCorte {
  * gerando protocolo sequencial e gravando o evento inicial no histórico.
  */
 export async function criarPedidoCorte(
-  dados: PedidoValidado
+  dados: PedidoValidado,
 ): Promise<PedidoCorte> {
   const pool = getPool();
   const client = await pool.connect();
@@ -81,9 +85,11 @@ export async function criarPedidoCorte(
         unidade,
         quantidade,
         observacao,
+        pedido_venda,
+        local_material,
         status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'SOLICITADO')
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'SOLICITADO')
       RETURNING *
       `,
       [
@@ -95,7 +101,9 @@ export async function criarPedidoCorte(
         dados.unidade,
         dados.quantidade,
         dados.observacao,
-      ]
+        dados.pedidoDeVenda,
+        dados.localDoMaterial,
+      ],
     );
 
     const pedidoCriado = insertResult.rows[0];
@@ -110,7 +118,7 @@ export async function criarPedidoCorte(
       )
       VALUES ($1, NULL, 'SOLICITADO', $2)
       `,
-      [pedidoCriado.id, dados.vendedor]
+      [pedidoCriado.id, dados.vendedor],
     );
 
     await client.query("COMMIT");
@@ -127,7 +135,9 @@ export async function criarPedidoCorte(
  * Lista os pedidos ativos (SOLICITADO e EM_CORTE) ordenados cronologicamente FIFO (RF05).
  * Aceita filtro opcional por nome do vendedor (busca parcial case-insensitive).
  */
-export async function listarFilaAtiva(vendedor?: string): Promise<PedidoCorte[]> {
+export async function listarFilaAtiva(
+  vendedor?: string,
+): Promise<PedidoCorte[]> {
   const pool = getPool();
   const filtroVendedor = vendedor?.trim();
 
@@ -140,7 +150,7 @@ export async function listarFilaAtiva(vendedor?: string): Promise<PedidoCorte[]>
         AND vendedor ILIKE $1
       ORDER BY criado_em ASC, id ASC
       `,
-      [`%${filtroVendedor}%`]
+      [`%${filtroVendedor}%`],
     );
     return result.rows.map(mapearLinhaParaPedido);
   }
@@ -151,7 +161,7 @@ export async function listarFilaAtiva(vendedor?: string): Promise<PedidoCorte[]>
     FROM pedidos_corte
     WHERE status IN ('SOLICITADO', 'EM_CORTE')
     ORDER BY criado_em ASC, id ASC
-    `
+    `,
   );
   return result.rows.map(mapearLinhaParaPedido);
 }
@@ -162,7 +172,7 @@ export async function listarFilaAtiva(vendedor?: string): Promise<PedidoCorte[]>
  */
 export async function listarPedidosRecentes(
   limite = 25,
-  vendedor?: string
+  vendedor?: string,
 ): Promise<PedidoCorte[]> {
   const pool = getPool();
   const filtroVendedor = vendedor?.trim();
@@ -176,7 +186,7 @@ export async function listarPedidosRecentes(
       ORDER BY criado_em DESC, id DESC
       LIMIT $2
       `,
-      [`%${filtroVendedor}%`, limite]
+      [`%${filtroVendedor}%`, limite],
     );
     return result.rows.map(mapearLinhaParaPedido);
   }
@@ -188,7 +198,7 @@ export async function listarPedidosRecentes(
     ORDER BY criado_em DESC, id DESC
     LIMIT $1
     `,
-    [limite]
+    [limite],
   );
   return result.rows.map(mapearLinhaParaPedido);
 }

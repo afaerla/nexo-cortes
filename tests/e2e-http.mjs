@@ -59,13 +59,17 @@ async function run() {
       medida: 12.5,
       unidade: "m",
       quantidade: 2,
+      localDoMaterial: "conferencia",
       observacao: "Teste E2E on-line",
+      pedidoDeVenda: "PV-1042",
     }),
   });
   assert.equal(createResp.status, 201);
   const created = await createResp.json();
   assert.ok(created.pedido?.protocolo?.startsWith("#"));
   assert.equal(created.pedido?.status, "SOLICITADO");
+  assert.equal(created.pedido?.local_material, "conferencia");
+  assert.equal(created.pedido?.pedido_venda, "PV-1042");
   console.log(
     `✔ POST /api/pedidos criou protocolo ${created.pedido.protocolo} no PostgreSQL`
   );

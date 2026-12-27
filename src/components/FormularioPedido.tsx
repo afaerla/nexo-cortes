@@ -142,8 +142,8 @@ export function FormularioPedido() {
           unidade: form.unidade,
           quantidade: form.quantidade,
           observacao: form.observacao,
-          pedido_venda: form.pedidoDeVenda,
-          local_material: form.localDoMaterial,
+          pedidoDeVenda: form.pedidoDeVenda,
+          localDoMaterial: form.localDoMaterial,
         }),
       });
 
