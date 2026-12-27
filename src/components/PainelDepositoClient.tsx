@@ -112,7 +112,7 @@ export function PainelDepositoClient() {
 
         <div className="flex flex-wrap items-center gap-3">
           <span className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs text-slate-300">
-            Alerta sonoro (RF06): previsto para a Semana 2
+            Alerta sonoro (RF06): previsto para a Semana 3
           </span>
           <button
             type="button"
