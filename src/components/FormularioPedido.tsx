@@ -7,8 +7,6 @@ import {
   formatarHorarioBahia,
   obterCategoriaPorId,
 } from "@/lib/categorias";
-import { STATUS_API_SIMULADA } from "@/lib/status-pedido";
-import { aplicarStatusSimulados } from "@/lib/status-pedido-mock";
 import { normalizarTexto } from "@/lib/utils";
 import { validarNovoPedido } from "@/lib/validacao";
 import {
@@ -79,10 +77,7 @@ export function FormularioPedido() {
       });
       if (resp.ok) {
         const data = (await resp.json()) as { pedidos: PedidoCorte[] };
-        const lista = data.pedidos ?? [];
-        setRecentes(
-          STATUS_API_SIMULADA ? aplicarStatusSimulados(lista) : lista,
-        );
+        setRecentes(data.pedidos ?? []);
       }
     } catch {
       // Erro de banco exibido ao submeter
