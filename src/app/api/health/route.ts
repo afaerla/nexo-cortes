@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const pool = getPool();
     const { rows } = await pool.query<{ agora: string }>(
-      "SELECT NOW() AT TIME ZONE 'America/Bahia' AS agora"
+      "SELECT NOW() AT TIME ZONE 'America/Bahia' AS agora",
     );
 
     return NextResponse.json({
@@ -25,7 +25,7 @@ export async function GET() {
         servico: "nexo-cortes",
         mensagem: "Não foi possível conectar ao banco PostgreSQL.",
       },
-      { status: 503 }
+      { status: 503 },
     );
   }
 }

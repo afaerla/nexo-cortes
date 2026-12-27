@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const modo = request.nextUrl.searchParams.get("modo");
-    const vendedor = request.nextUrl.searchParams.get("vendedor")?.trim() || undefined;
+    const vendedor =
+      request.nextUrl.searchParams.get("vendedor")?.trim() || undefined;
     const pedidos =
       modo === "recentes"
         ? await listarPedidosRecentes(25, vendedor)
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
     console.error("Erro ao listar pedidos de corte:", error);
     return NextResponse.json(
       { erro: "Erro interno ao consultar os pedidos no banco de dados." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json(
       { erro: "Corpo da requisição JSON inválido." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
         erro: "Dados do pedido incompletos ou inválidos.",
         erros: validacao.erros,
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     console.error("Erro ao gravar pedido de corte:", error);
     return NextResponse.json(
       { erro: "Erro interno ao salvar o pedido no banco de dados." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
