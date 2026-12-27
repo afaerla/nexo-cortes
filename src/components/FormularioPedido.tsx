@@ -29,9 +29,9 @@ export interface FormState {
   medida: string;
   unidade: UnidadeMedida;
   quantidade: string;
-  localDoMaterial: LocalMaterialId;
+  localMaterial: LocalMaterialId;
   observacao: string;
-  pedidoDeVenda: string;
+  pedidoVenda: string;
 }
 
 const ESTADO_INICIAL: FormState = {
@@ -42,9 +42,9 @@ const ESTADO_INICIAL: FormState = {
   medida: "",
   unidade: "m",
   quantidade: "1",
-  localDoMaterial: "expedicao",
+  localMaterial: "expedicao",
   observacao: "",
-  pedidoDeVenda: "",
+  pedidoVenda: "",
 };
 
 function filtrarPedidos(pedidos: PedidoCorte[], busca: string): PedidoCorte[] {
@@ -123,8 +123,8 @@ export function FormularioPedido() {
       unidade: form.unidade,
       quantidade: form.quantidade,
       observacao: form.observacao,
-      pedidoDeVenda: form.pedidoDeVenda,
-      localDoMaterial: form.localDoMaterial,
+      pedidoVenda: form.pedidoVenda,
+      localMaterial: form.localMaterial,
     });
 
     if (!resultado.valido) {
@@ -148,8 +148,8 @@ export function FormularioPedido() {
           unidade: form.unidade,
           quantidade: form.quantidade,
           observacao: form.observacao,
-          pedidoDeVenda: form.pedidoDeVenda,
-          localDoMaterial: form.localDoMaterial,
+          pedidoVenda: form.pedidoVenda,
+          localMaterial: form.localMaterial,
         }),
       });
 
@@ -406,18 +406,18 @@ export function FormularioPedido() {
 
             <div>
               <label
-                htmlFor="localDoMaterial"
+                htmlFor="localMaterial"
                 className="mb-1 block text-sm font-semibold text-slate-700"
               >
                 Local do Material *
               </label>
               <select
-                id="localDoMaterial"
-                value={form.localDoMaterial}
+                id="localMaterial"
+                value={form.localMaterial}
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,
-                    localDoMaterial: e.target.value as LocalMaterialId,
+                    localMaterial: e.target.value as LocalMaterialId,
                   }))
                 }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
@@ -428,9 +428,9 @@ export function FormularioPedido() {
                   </option>
                 ))}
               </select>
-              {erros.localDoMaterial && (
+              {erros.localMaterial && (
                 <p className="mt-1 text-xs text-red-600">
-                  {erros.localDoMaterial}
+                  {erros.localMaterial}
                 </p>
               )}
             </div>
@@ -457,22 +457,25 @@ export function FormularioPedido() {
 
             <div>
               <label
-                htmlFor="pedidoDeVenda"
+                htmlFor="pedidoVenda"
                 className="mb-1 block text-sm font-semibold text-slate-700"
               >
                 Pedido de Venda (opcional)
               </label>
               <input
-                id="pedidoDeVenda"
+                id="pedidoVenda"
                 type="text"
                 maxLength={40}
-                value={form.pedidoDeVenda}
+                value={form.pedidoVenda}
                 onChange={(e) =>
-                  setForm((p) => ({ ...p, pedidoDeVenda: e.target.value }))
+                  setForm((p) => ({ ...p, pedidoVenda: e.target.value }))
                 }
                 placeholder="ex.: PV-1042"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
               />
+              {erros.pedidoVenda && (
+                <p className="mt-1 text-xs text-red-600">{erros.pedidoVenda}</p>
+              )}
             </div>
 
             <button

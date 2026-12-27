@@ -5,7 +5,7 @@ import type { PedidoCorte, StatusCorte } from "@/types/corte";
  * TODO(RF07): mudar para `false` quando PATCH /api/pedidos/[id]/status existir
  * e então remover esta constante, `status-pedido-mock.ts` e seus usos nas telas.
  */
-export const STATUS_API_SIMULADA = true;
+export const STATUS_API_SIMULADA: boolean = false;
 
 export type StatusDestino = Extract<StatusCorte, "EM_CORTE" | "PRONTO">;
 

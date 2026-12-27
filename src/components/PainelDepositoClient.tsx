@@ -199,9 +199,9 @@ export function PainelDepositoClient() {
 
                 <div className="space-y-3 p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <BadgeLocalMaterial local={pedido.local_material} />
-                    {pedido.pedido_venda && (
-                      <BadgePedidoVenda numero={pedido.pedido_venda} />
+                    <BadgeLocalMaterial local={pedido.localMaterial} />
+                    {pedido.pedidoVenda && (
+                      <BadgePedidoVenda numero={pedido.pedidoVenda} />
                     )}
                   </div>
 
