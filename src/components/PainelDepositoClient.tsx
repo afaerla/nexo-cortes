@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BadgeLocalMaterial } from "@/components/widgets/BadgeLocalMaterial";
+import { BadgePedidoVenda } from "@/components/widgets/BadgePedidoVenda";
 import { formatarHorarioBahia } from "@/lib/categorias";
 import type { PedidoCorte } from "@/types/corte";
 
@@ -116,6 +118,13 @@ export function PainelDepositoClient() {
                 </div>
 
                 <div className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BadgeLocalMaterial local={pedido.local_material} />
+                    {pedido.pedido_venda && (
+                      <BadgePedidoVenda numero={pedido.pedido_venda} />
+                    )}
+                  </div>
+
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       {pedido.categoriaNome}
