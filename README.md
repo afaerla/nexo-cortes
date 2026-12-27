@@ -36,11 +36,23 @@ O sistema substitui as solicitações de corte feitas por áudio no WhatsApp por
 
 O que já está implementado e validado neste primeiro incremento:
 
-1. **Cadastro estruturado de corte (`/vendedor` e `POST /api/pedidos`) – RF01:** campos obrigatórios de vendedor, cliente, categoria, produto, dimensão, unidade (`m`/`cm`), quantidade e observação opcional.
-2. **Parametrização por categoria comercial – RF02:** adaptação automática entre entrada **linear** (5 categorias) e **bidimensional largura × comprimento** (`Telas e alambrados` e `Lonas e plásticos`).
+1. **Cadastro estruturado de corte (`/vendedor` e `POST /api/pedidos`) – RF01:** campos obrigatórios de vendedor, cliente, categoria, produto, comprimento, unidade (`m`/`cm`), quantidade, local do material (Expedição ou Conferência), número do pedido de venda opcional e observação opcional.
+2. **Parametrização por categoria comercial – RF02:** sete grupos comerciais com **medida linear única** (comprimento) e unidade padrão sugerida por categoria.
 3. **Validação no cliente e no servidor – RF03:** bloqueio de campos vazios e valores numéricos nulos ou negativos com mensagens claras.
 4. **Persistência ACID e protocolo sequencial – RF04 / RNF06 / RNF08:** gravação transacional nas tabelas `pedidos_corte` e `historico_status_corte` com protocolo `#0001`, status inicial `SOLICITADO` e horário em `America/Bahia`.
-5. **Painel KDS do Depósito (`/deposito` e `GET /api/pedidos`) – RF05 / RNF04:** exibição da fila ativa ordenada cronologicamente (**FIFO**) com tipografia de alto contraste e codificação semântica de cores.
+5. **Painel KDS do Depósito (`/deposito` e `GET /api/pedidos`) – RF05 / RNF04:** exibição da fila ativa ordenada cronologicamente (**FIFO**) com tipografia de alto contraste e codificação semântica de cores. Cada cartão destaca o local do material e, quando informado, o pedido de venda.
+
+---
+
+## Segundo Incremento (em andamento)
+
+Já disponível no front-end:
+
+1. **Busca nas solicitações recentes (`/vendedor`):** filtro por protocolo, cliente ou vendedor, sem diferenciar acentos e maiúsculas.
+2. **Status das solicitações (`/vendedor`):** cores e ícones distintos para Solicitado, Em corte, Pronto e Cancelado. A lista é atualizada ao abrir a tela, ao registrar um pedido ou pelo botão **Atualizar**.
+3. **Ações de corte (`/deposito`) – RF07, parcial:** botões **Iniciar corte** e **Marcar pronto**, com um modal que pede o operador responsável. A fila é recarregada após cada ação e um alerta informa quando outro operador já atualizou o pedido (HTTP 409).
+
+> **Atenção:** as mudanças de status ainda são **simuladas**. Elas ficam apenas no navegador e não são gravadas no banco até a rota `PATCH /api/pedidos/[id]/status` ser implementada. Veja o [contrato esperado e como desligar a simulação](docs/planejamento-semana-1.md#4-integração-da-transição-de-status-rf07).
 
 ---
 
@@ -53,6 +65,7 @@ nexo-cortes/
 │   ├── schema.sql                  # Tabelas, constraints ACID e índice FIFO
 │   └── seed.sql                    # Pedidos de exemplo da Ferramental
 ├── docs/
+│   ├── banco-de-dados.md           # Dicionário de dados e regras do PostgreSQL
 │   └── planejamento-semana-1.md    # Escopo, divisão de tarefas e próximas etapas
 ├── src/
 │   ├── app/
@@ -62,7 +75,8 @@ nexo-cortes/
 │   │   ├── vendedor/page.tsx       # Tela do Vendedor
 │   │   └── page.tsx                # Portal inicial
 │   ├── components/                 # Navbar, FormularioPedido e PainelDepositoClient
-│   ├── lib/                        # Categorias, validação, conexão PG e repositório
+│   │   └── widgets/                # Componentes pequenos que compõem as telas (badges, modal, alerta)
+│   ├── lib/                        # Categorias, validação, status, conexão PG e repositório
 │   └── types/                      # Contratos TypeScript compartilhados
 ├── tests/
 │   ├── validacao.test.ts           # Testes unitários (RF01–RF03)
@@ -104,5 +118,8 @@ Acesse `http://localhost:3000` (ou diretamente `/vendedor` e `/deposito`).
 
 ```bash
 npm run typecheck
+npx eslint src
 npm test
 ```
+
+> `npm test` apaga os pedidos do banco indicado em `DATABASE_URL`. Use um banco separado para os testes.
