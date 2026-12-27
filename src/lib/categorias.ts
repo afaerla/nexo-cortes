@@ -54,13 +54,14 @@ export const CATEGORIAS_MATERIAL: readonly CategoriaMaterial[] = [
   },
 ] as const;
 
-export const UNIDADES_MEDIDA: readonly { id: UnidadeMedida; label: string }[] = [
-  { id: "m", label: "Metros (m)" },
-  { id: "cm", label: "Centímetros (cm)" },
-] as const;
+export const UNIDADES_MEDIDA: readonly { id: UnidadeMedida; label: string }[] =
+  [
+    { id: "m", label: "Metros (m)" },
+    { id: "cm", label: "Centímetros (cm)" },
+  ] as const;
 
 export function obterCategoriaPorId(
-  id: string | undefined | null
+  id: string | undefined | null,
 ): CategoriaMaterial | undefined {
   if (!id) return undefined;
   return CATEGORIAS_MATERIAL.find((c) => c.id === id);

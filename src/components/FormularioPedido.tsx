@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   CATEGORIAS_MATERIAL,
   UNIDADES_MEDIDA,
@@ -8,13 +7,16 @@ import {
   obterCategoriaPorId,
 } from "@/lib/categorias";
 import { validarNovoPedido } from "@/lib/validacao";
-import type {
-  CategoriaMaterialId,
-  PedidoCorte,
-  UnidadeMedida,
+import {
+  LOCAL_MATERIAL,
+  type CategoriaMaterialId,
+  type LocalMaterialId,
+  type PedidoCorte,
+  type UnidadeMedida,
 } from "@/types/corte";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-interface FormState {
+export interface FormState {
   vendedor: string;
   cliente: string;
   categoria: CategoriaMaterialId;
@@ -22,7 +24,9 @@ interface FormState {
   medida: string;
   unidade: UnidadeMedida;
   quantidade: string;
+  localDoMaterial: LocalMaterialId;
   observacao: string;
+  pedidoDeVenda: string;
 }
 
 const ESTADO_INICIAL: FormState = {
@@ -33,7 +37,9 @@ const ESTADO_INICIAL: FormState = {
   medida: "",
   unidade: "m",
   quantidade: "1",
+  localDoMaterial: "expedicao",
   observacao: "",
+  pedidoDeVenda: "",
 };
 
 export function FormularioPedido() {
@@ -96,6 +102,8 @@ export function FormularioPedido() {
       unidade: form.unidade,
       quantidade: form.quantidade,
       observacao: form.observacao,
+      pedidoDeVenda: form.pedidoDeVenda,
+      localDoMaterial: form.localDoMaterial,
     });
 
     if (!resultado.valido) {
@@ -119,6 +127,8 @@ export function FormularioPedido() {
           unidade: form.unidade,
           quantidade: form.quantidade,
           observacao: form.observacao,
+          pedido_venda: form.pedidoDeVenda,
+          local_material: form.localDoMaterial,
         }),
       });
 
@@ -375,6 +385,37 @@ export function FormularioPedido() {
 
             <div>
               <label
+                htmlFor="localDoMaterial"
+                className="mb-1 block text-sm font-semibold text-slate-700"
+              >
+                Local do Material *
+              </label>
+              <select
+                id="localDoMaterial"
+                value={form.localDoMaterial}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    localDoMaterial: e.target.value as LocalMaterialId,
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
+              >
+                {LOCAL_MATERIAL.map((local) => (
+                  <option key={local.id} value={local.id}>
+                    {local.label}
+                  </option>
+                ))}
+              </select>
+              {erros.localDoMaterial && (
+                <p className="mt-1 text-xs text-red-600">
+                  {erros.localDoMaterial}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
                 htmlFor="observacao"
                 className="mb-1 block text-sm font-semibold text-slate-700"
               >
@@ -389,6 +430,26 @@ export function FormularioPedido() {
                   setForm((p) => ({ ...p, observacao: e.target.value }))
                 }
                 placeholder="Ex.: Cliente aguardando no balcão / enrolar firme"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="pedidoDeVenda"
+                className="mb-1 block text-sm font-semibold text-slate-700"
+              >
+                Pedido de Venda (opcional)
+              </label>
+              <input
+                id="pedidoDeVenda"
+                type="text"
+                maxLength={40}
+                value={form.pedidoDeVenda}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, pedidoDeVenda: e.target.value }))
+                }
+                placeholder="ex.: PV-1042"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-nexo-navy focus:outline-none focus:ring-2 focus:ring-nexo-navy/20"
               />
             </div>

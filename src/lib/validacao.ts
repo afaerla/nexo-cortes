@@ -1,9 +1,10 @@
-import { obterCategoriaPorId } from "./categorias";
-import type {
-  NovoPedidoInput,
-  PedidoValidado,
-  UnidadeMedida,
+import {
+  LOCAL_MATERIAL,
+  type NovoPedidoInput,
+  type PedidoValidado,
+  type UnidadeMedida,
 } from "../types/corte";
+import { obterCategoriaPorId } from "./categorias";
 
 export interface ResultadoValidacao {
   valido: boolean;
@@ -11,7 +12,9 @@ export interface ResultadoValidacao {
   dados?: PedidoValidado;
 }
 
-function parseNumeroPositivo(valor: number | string | null | undefined): number | null {
+function parseNumeroPositivo(
+  valor: number | string | null | undefined,
+): number | null {
   if (valor === null || valor === undefined) return null;
   if (typeof valor === "string") {
     const normalizado = valor.trim().replace(",", ".");
@@ -29,10 +32,13 @@ function ehUnidadeValida(valor: unknown): valor is UnidadeMedida {
 /**
  * Valida todos os campos obrigatórios e regras de medida linear única (RF01, RF02, RF03).
  */
-export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoValidacao {
+export function validarNovoPedido(
+  input: Partial<NovoPedidoInput>,
+): ResultadoValidacao {
   const erros: Record<string, string> = {};
 
-  const vendedor = typeof input.vendedor === "string" ? input.vendedor.trim() : "";
+  const vendedor =
+    typeof input.vendedor === "string" ? input.vendedor.trim() : "";
   if (!vendedor) {
     erros.vendedor = "Informe a identificação do vendedor.";
   } else if (vendedor.length > 100) {
@@ -48,7 +54,8 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
 
   const categoria = obterCategoriaPorId(input.categoria);
   if (!categoria) {
-    erros.categoria = "Selecione uma das sete categorias comerciais de material.";
+    erros.categoria =
+      "Selecione uma das sete categorias comerciais de material.";
   }
 
   const produto = typeof input.produto === "string" ? input.produto.trim() : "";
@@ -76,9 +83,27 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
     erros.quantidade = "Informe uma quantidade inteira maior que zero.";
   }
 
+  const localDoMaterialBruto = input.localDoMaterial;
+
+  if (!localDoMaterialBruto) {
+    erros.localDoMaterial = "Selecione o local do material";
+  }
+
+  const localDoMaterial = localDoMaterialBruto
+    ? localDoMaterialBruto
+    : LOCAL_MATERIAL[0].id;
+
   const observacaoBruta =
     typeof input.observacao === "string" ? input.observacao.trim() : "";
+
   if (observacaoBruta.length > 300) {
+    erros.observacao = "A observação deve ter no máximo 300 caracteres.";
+  }
+
+  const pedidoDeVendaBruto =
+    typeof input.pedidoDeVenda === "string" ? input.pedidoDeVenda.trim() : "";
+
+  if (pedidoDeVendaBruto.length > 300) {
     erros.observacao = "A observação deve ter no máximo 300 caracteres.";
   }
 
@@ -103,7 +128,9 @@ export function validarNovoPedido(input: Partial<NovoPedidoInput>): ResultadoVal
       medida: Number(medidaNum.toFixed(2)),
       unidade: input.unidade,
       quantidade: quantidadeNum,
+      localDoMaterial: localDoMaterial,
       observacao: observacaoBruta ? observacaoBruta : null,
+      pedidoDeVenda: pedidoDeVendaBruto ? pedidoDeVendaBruto : null,
     },
   };
 }
