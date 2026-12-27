@@ -146,3 +146,25 @@ VALUES (1, 'SOLICITADO', 'EM_CORTE', 'Operador Teste Validacao');
 
 ROLLBACK;
 */
+
+-- 12. Testes de bloqueio por constraint (comandos inválidos esperados para falhar)
+-- Execute cada bloco isoladamente em banco de teste; o PostgreSQL deve rejeitar
+-- todos os comandos com erro de violação de CHECK (SQLSTATE 23514).
+/*
+-- (a) medida <= 0 -> viola chk_pedidos_corte_medida_positiva
+INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 0, 'm', 1, 'expedicao');
+
+-- (b) quantidade <= 0 -> viola pedidos_corte_quantidade_check
+INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 10, 'm', 0, 'expedicao');
+
+-- (c) local_material inválido -> viola chk_pedidos_corte_local_material
+INSERT INTO pedidos_corte (vendedor, cliente, categoria, produto, medida, unidade, quantidade, local_material)
+VALUES ('Teste', 'Cliente Teste', 'fios_cabos_eletricos', 'Cabo 2,5mm', 10, 'm', 1, 'almoxarifado');
+
+-- (d) status fora do CHECK -> viola pedidos_corte_status_check
+UPDATE pedidos_corte
+SET status = 'FINALIZADO'
+WHERE id = 1;
+*/
