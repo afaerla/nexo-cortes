@@ -1,11 +1,4 @@
-import { simularPatchStatus } from "@/lib/status-pedido-mock";
 import type { PedidoCorte, StatusCorte } from "@/types/corte";
-
-/**
- * TODO(RF07): mudar para `false` quando PATCH /api/pedidos/[id]/status existir
- * e então remover esta constante, `status-pedido-mock.ts` e seus usos nas telas.
- */
-export const STATUS_API_SIMULADA: boolean = false;
 
 export type StatusDestino = Extract<StatusCorte, "EM_CORTE" | "PRONTO">;
 
@@ -43,13 +36,11 @@ export async function atualizarStatusPedido(
 ): Promise<void> {
   let resp: Response;
   try {
-    resp = STATUS_API_SIMULADA
-      ? await simularPatchStatus(pedido, dados)
-      : await fetch(`/api/pedidos/${pedido.id}/status`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(dados),
-        });
+    resp = await fetch(`/api/pedidos/${pedido.id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados),
+    });
   } catch {
     throw new Error("Erro de comunicação com o servidor. Tente novamente.");
   }
