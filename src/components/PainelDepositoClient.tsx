@@ -10,11 +10,9 @@ import { formatarHorarioBahia } from "@/lib/categorias";
 import {
   ACAO_POR_STATUS,
   ConflitoStatusError,
-  STATUS_API_SIMULADA,
   atualizarStatusPedido,
   type AcaoCorte,
 } from "@/lib/status-pedido";
-import { reiniciarSimulacao, simularFilaAtiva } from "@/lib/status-pedido-mock";
 import type { PedidoCorte } from "@/types/corte";
 
 export function PainelDepositoClient() {
@@ -42,8 +40,7 @@ export function PainelDepositoClient() {
         throw new Error("Falha ao carregar fila do depósito.");
       }
       const data = (await resp.json()) as { pedidos: PedidoCorte[] };
-      const fila = data.pedidos ?? [];
-      setPedidos(STATUS_API_SIMULADA ? simularFilaAtiva(fila) : fila);
+      setPedidos(data.pedidos ?? []);
     } catch {
       setErro(
         "Não foi possível consultar a fila no banco PostgreSQL. Verifique a conexão.",
@@ -123,25 +120,6 @@ export function PainelDepositoClient() {
           </button>
         </div>
       </div>
-
-      {STATUS_API_SIMULADA && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
-          <p>
-            Modo de simulação: as mudanças de status ficam só neste navegador e
-            não são gravadas no banco.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              reiniciarSimulacao();
-              void carregarFila();
-            }}
-            className="rounded-md border border-amber-400 px-3 py-1.5 text-xs font-bold hover:bg-amber-100"
-          >
-            Reiniciar simulação
-          </button>
-        </div>
-      )}
 
       {erro && (
         <div
