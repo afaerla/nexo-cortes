@@ -1,18 +1,43 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AlertaConflito } from "@/components/widgets/AlertaConflito";
 import { BadgeLocalMaterial } from "@/components/widgets/BadgeLocalMaterial";
 import { BadgePedidoVenda } from "@/components/widgets/BadgePedidoVenda";
+import { BotaoAcaoCorte } from "@/components/widgets/BotaoAcaoCorte";
+import { ModalOperador } from "@/components/widgets/ModalOperador";
 import { formatarHorarioBahia } from "@/lib/categorias";
+import {
+  ACAO_POR_STATUS,
+  ConflitoStatusError,
+  STATUS_API_SIMULADA,
+  atualizarStatusPedido,
+  type AcaoCorte,
+} from "@/lib/status-pedido";
+import {
+  aplicarStatusSimulados,
+  reiniciarSimulacao,
+} from "@/lib/status-pedido-mock";
 import type { PedidoCorte } from "@/types/corte";
 
 export function PainelDepositoClient() {
   const [pedidos, setPedidos] = useState<PedidoCorte[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [operador, setOperador] = useState("");
+  const [acaoPendente, setAcaoPendente] = useState<{
+    pedido: PedidoCorte;
+    acao: AcaoCorte;
+  } | null>(null);
+  const [enviandoStatus, setEnviandoStatus] = useState(false);
+  const [erroStatus, setErroStatus] = useState<string | null>(null);
+  const [protocoloEmConflito, setProtocoloEmConflito] = useState<string | null>(
+    null,
+  );
 
-  const carregarFila = useCallback(async () => {
-    setCarregando(true);
+  // `silencioso` mantém os cartões na tela durante a recarga após uma ação.
+  const carregarFila = useCallback(async (silencioso = false) => {
+    if (!silencioso) setCarregando(true);
     setErro(null);
     try {
       const resp = await fetch("/api/pedidos", { cache: "no-store" });
@@ -20,7 +45,8 @@ export function PainelDepositoClient() {
         throw new Error("Falha ao carregar fila do depósito.");
       }
       const data = (await resp.json()) as { pedidos: PedidoCorte[] };
-      setPedidos(data.pedidos ?? []);
+      const fila = data.pedidos ?? [];
+      setPedidos(STATUS_API_SIMULADA ? aplicarStatusSimulados(fila) : fila);
     } catch {
       setErro(
         "Não foi possível consultar a fila no banco PostgreSQL. Verifique a conexão."
@@ -33,6 +59,43 @@ export function PainelDepositoClient() {
   useEffect(() => {
     void carregarFila();
   }, [carregarFila]);
+
+  function abrirModal(pedido: PedidoCorte, acao: AcaoCorte) {
+    setErroStatus(null);
+    setProtocoloEmConflito(null);
+    setAcaoPendente({ pedido, acao });
+  }
+
+  async function confirmarAcao(responsavel: string) {
+    if (!acaoPendente) return;
+    const { pedido, acao } = acaoPendente;
+
+    setOperador(responsavel);
+    setErroStatus(null);
+    setEnviandoStatus(true);
+    try {
+      await atualizarStatusPedido(pedido, {
+        statusNovo: acao.statusNovo,
+        responsavel,
+      });
+      await carregarFila(true);
+      setAcaoPendente(null);
+    } catch (e) {
+      if (e instanceof ConflitoStatusError) {
+        await carregarFila(true);
+        setAcaoPendente(null);
+        setProtocoloEmConflito(pedido.protocolo);
+        return;
+      }
+      setErroStatus(
+        e instanceof Error
+          ? e.message
+          : "Não foi possível atualizar o status do pedido.",
+      );
+    } finally {
+      setEnviandoStatus(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -52,7 +115,7 @@ export function PainelDepositoClient() {
 
         <div className="flex flex-wrap items-center gap-3">
           <span className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs text-slate-300">
-            Alerta sonoro (RF06) e transições (RF07): previstos para a Semana 2
+            Alerta sonoro (RF06): previsto para a Semana 2
           </span>
           <button
             type="button"
@@ -63,6 +126,25 @@ export function PainelDepositoClient() {
           </button>
         </div>
       </div>
+
+      {STATUS_API_SIMULADA && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          <p>
+            Modo de simulação: as mudanças de status ficam só neste navegador e
+            não são gravadas no banco.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              reiniciarSimulacao();
+              void carregarFila();
+            }}
+            className="rounded-md border border-amber-400 px-3 py-1.5 text-xs font-bold hover:bg-amber-100"
+          >
+            Reiniciar simulação
+          </button>
+        </div>
+      )}
 
       {erro && (
         <div
@@ -91,6 +173,7 @@ export function PainelDepositoClient() {
         <div className="grid gap-5 md:grid-cols-2">
           {pedidos.map((pedido, index) => {
             const ehEmCorte = pedido.status === "EM_CORTE";
+            const acao = ACAO_POR_STATUS[pedido.status];
             return (
               <article
                 key={pedido.id}
@@ -170,11 +253,38 @@ export function PainelDepositoClient() {
                       <strong>Obs.:</strong> {pedido.observacao}
                     </p>
                   )}
+
+                  {acao && (
+                    <BotaoAcaoCorte
+                      acao={acao}
+                      protocolo={pedido.protocolo}
+                      onClick={() => abrirModal(pedido, acao)}
+                    />
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
+      )}
+
+      {protocoloEmConflito && (
+        <AlertaConflito
+          protocolo={protocoloEmConflito}
+          onFechar={() => setProtocoloEmConflito(null)}
+        />
+      )}
+
+      {acaoPendente && (
+        <ModalOperador
+          pedido={acaoPendente.pedido}
+          acao={acaoPendente.acao}
+          operadorInicial={operador}
+          enviando={enviandoStatus}
+          erro={erroStatus}
+          onConfirmar={(nome) => void confirmarAcao(nome)}
+          onCancelar={() => setAcaoPendente(null)}
+        />
       )}
     </div>
   );
