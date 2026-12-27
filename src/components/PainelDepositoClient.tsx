@@ -14,10 +14,7 @@ import {
   atualizarStatusPedido,
   type AcaoCorte,
 } from "@/lib/status-pedido";
-import {
-  aplicarStatusSimulados,
-  reiniciarSimulacao,
-} from "@/lib/status-pedido-mock";
+import { reiniciarSimulacao, simularFilaAtiva } from "@/lib/status-pedido-mock";
 import type { PedidoCorte } from "@/types/corte";
 
 export function PainelDepositoClient() {
@@ -46,10 +43,10 @@ export function PainelDepositoClient() {
       }
       const data = (await resp.json()) as { pedidos: PedidoCorte[] };
       const fila = data.pedidos ?? [];
-      setPedidos(STATUS_API_SIMULADA ? aplicarStatusSimulados(fila) : fila);
+      setPedidos(STATUS_API_SIMULADA ? simularFilaAtiva(fila) : fila);
     } catch {
       setErro(
-        "Não foi possível consultar a fila no banco PostgreSQL. Verifique a conexão."
+        "Não foi possível consultar a fila no banco PostgreSQL. Verifique a conexão.",
       );
     } finally {
       setCarregando(false);

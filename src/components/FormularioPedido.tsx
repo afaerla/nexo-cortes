@@ -1,11 +1,14 @@
 "use client";
 
+import { BadgeStatus } from "@/components/widgets/BadgeStatus";
 import {
   CATEGORIAS_MATERIAL,
   UNIDADES_MEDIDA,
   formatarHorarioBahia,
   obterCategoriaPorId,
 } from "@/lib/categorias";
+import { STATUS_API_SIMULADA } from "@/lib/status-pedido";
+import { aplicarStatusSimulados } from "@/lib/status-pedido-mock";
 import { normalizarTexto } from "@/lib/utils";
 import { validarNovoPedido } from "@/lib/validacao";
 import {
@@ -76,7 +79,10 @@ export function FormularioPedido() {
       });
       if (resp.ok) {
         const data = (await resp.json()) as { pedidos: PedidoCorte[] };
-        setRecentes(data.pedidos ?? []);
+        const lista = data.pedidos ?? [];
+        setRecentes(
+          STATUS_API_SIMULADA ? aplicarStatusSimulados(lista) : lista,
+        );
       }
     } catch {
       // Erro de banco exibido ao submeter
@@ -535,23 +541,7 @@ export function FormularioPedido() {
                     <span className="font-mono font-bold text-nexo-navy">
                       {p.protocolo}
                     </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        p.status === "PRONTO"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : p.status === "EM_CORTE"
-                            ? "bg-slate-200 text-slate-800"
-                            : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {p.status === "SOLICITADO"
-                        ? "Solicitado"
-                        : p.status === "EM_CORTE"
-                          ? "Em corte"
-                          : p.status === "PRONTO"
-                            ? "Pronto"
-                            : "Cancelado"}
-                    </span>
+                    <BadgeStatus status={p.status} />
                   </div>
                   <p className="mt-1 font-semibold text-slate-900">
                     {p.produto}

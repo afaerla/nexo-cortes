@@ -43,12 +43,15 @@ export async function simularPatchStatus(
   return Response.json({ pedido: { ...pedido, status: statusNovo } });
 }
 
-/** Reproduz a fila ativa que a API devolveria com as mudanças gravadas. */
+/** Aplica as mudanças simuladas aos pedidos vindos da API. */
 export function aplicarStatusSimulados(pedidos: PedidoCorte[]): PedidoCorte[] {
   const simulados = lerStatus();
-  return pedidos
-    .map((p) => ({ ...p, status: simulados[p.id] ?? p.status }))
-    .filter((p) => p.status !== "PRONTO");
+  return pedidos.map((p) => ({ ...p, status: simulados[p.id] ?? p.status }));
+}
+
+/** Reproduz a fila ativa que a API devolveria: os prontos saem dela. */
+export function simularFilaAtiva(pedidos: PedidoCorte[]): PedidoCorte[] {
+  return aplicarStatusSimulados(pedidos).filter((p) => p.status !== "PRONTO");
 }
 
 export function reiniciarSimulacao(): void {
