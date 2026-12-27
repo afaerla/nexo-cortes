@@ -17,8 +17,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main className="flex-1">{children}</main>
         <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
           Equipe NEXO (UNIVASF · Núcleo Temático) · Parceiro: Ferramental
-          Máquinas, Ferramentas e Parafusos Ltda. (Juazeiro-BA) · Incremento 1
-          (Etapa 4 – Semana 1)
+          Máquinas, Ferramentas e Parafusos Ltda. (Juazeiro-BA) · Etapa 4 –
+          Desenvolvimento Incremental
         </footer>
       </body>
     </html>

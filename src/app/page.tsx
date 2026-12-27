@@ -36,13 +36,13 @@ export default function HomePage() {
       <section className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">
-            Incremento 1 (Etapa 4 – Semana 1)
+            Funcionalidades Disponíveis (RF01–RF05, RF07)
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-700">
             <li>
               <strong>RF01:</strong> Cadastro estruturado de pedido de corte
-              (vendedor, cliente, categoria, produto, comprimento, unidade e
-              quantidade de peças).
+              (vendedor, cliente, categoria, produto, comprimento, unidade,
+              quantidade, local do material e pedido de venda opcional).
             </li>
             <li>
               <strong>RF02:</strong> Seleção entre os 7 grupos comerciais da
@@ -59,23 +59,23 @@ export default function HomePage() {
             </li>
             <li>
               <strong>RF05:</strong> Exibição ordenada cronologicamente (FIFO)
-              no painel KDS de alto contraste do depósito.
+              no painel KDS de alto contraste do depósito e busca rápida.
+            </li>
+            <li>
+              <strong>RF07:</strong> Transição de status (Solicitado → Em corte
+              → Pronto) com controle de concorrência (HTTP 409) no PostgreSQL.
             </li>
           </ul>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">
-            Próximos Incrementos (Semanas 2 e 3)
+            Próximos Incrementos (Semana 3)
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-700">
             <li>
               <strong>RF06 / RNF05:</strong> Alerta sonoro automático no painel
               do depósito com controle de volume e botão Ativar/Testar Som.
-            </li>
-            <li>
-              <strong>RF07:</strong> Transição de status (Solicitado → Em corte
-              → Pronto) com controle de concorrência no PostgreSQL.
             </li>
             <li>
               <strong>RF08 / RNF02:</strong> Sincronização automática em tempo
