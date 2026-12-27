@@ -21,13 +21,17 @@ describe("RF01, RF02 e RF03 – Validação e medida linear única", () => {
       medida: "25,5",
       unidade: "m",
       quantidade: "2",
+      localDoMaterial: "conferencia",
       observacao: "Cliente aguardando no balcão",
+      pedidoDeVenda: " PV-1042 ",
     });
 
     assert.equal(res.valido, true);
     assert.ok(res.dados);
     assert.equal(res.dados.medida, 25.5);
     assert.equal(res.dados.quantidade, 2);
+    assert.equal(res.dados.localDoMaterial, "conferencia");
+    assert.equal(res.dados.pedidoDeVenda, "PV-1042");
   });
 
   it("aceita pedido de telas e lonas com medida linear única (largura fixa por item)", () => {
@@ -39,12 +43,41 @@ describe("RF01, RF02 e RF03 – Validação e medida linear única", () => {
       medida: "8",
       unidade: "m",
       quantidade: 2,
+      localDoMaterial: "expedicao",
     });
 
     assert.equal(res.valido, true);
     assert.ok(res.dados);
     assert.equal(res.dados.medida, 8);
     assert.equal(res.dados.quantidade, 2);
+    assert.equal(res.dados.pedidoDeVenda, null);
+  });
+
+  it("limita o pedido de venda a 40 caracteres", () => {
+    const pedido = {
+      vendedor: "Carlos Henrique",
+      cliente: "Construtora Vale do Sol",
+      categoria: "fios_cabos_eletricos",
+      produto: "Cabo Flexível 2,5mm Preto",
+      medida: 10,
+      unidade: "m",
+      quantidade: 1,
+      localDoMaterial: "expedicao",
+    } as const;
+
+    const noLimite = validarNovoPedido({
+      ...pedido,
+      pedidoDeVenda: "P".repeat(40),
+    });
+    assert.equal(noLimite.valido, true);
+
+    const acimaDoLimite = validarNovoPedido({
+      ...pedido,
+      pedidoDeVenda: "P".repeat(41),
+    });
+    assert.equal(acimaDoLimite.valido, false);
+    assert.ok(acimaDoLimite.erros.pedidoDeVenda);
+    assert.equal(acimaDoLimite.erros.observacao, undefined);
   });
 
   it("bloqueia pedido com campos obrigatórios vazios ou medidas nulas/negativas (RF03)", () => {
@@ -64,6 +97,7 @@ describe("RF01, RF02 e RF03 – Validação e medida linear única", () => {
     assert.ok(res.erros.produto);
     assert.ok(res.erros.medida);
     assert.ok(res.erros.quantidade);
+    assert.ok(res.erros.localDoMaterial);
   });
 
   it("formata protocolo sequencial e medida corretamente", () => {

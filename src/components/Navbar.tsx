@@ -27,7 +27,10 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav aria-label="Navegação principal" className="flex items-center gap-2">
+        <nav
+          aria-label="Navegação principal"
+          className="flex items-center gap-2"
+        >
           {LINKS.map((item) => {
             const ativo = pathname === item.href;
             return (

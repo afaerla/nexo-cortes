@@ -31,7 +31,9 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
       medida: 25,
       unidade: "m",
       quantidade: 2,
+      localDoMaterial: "conferencia",
       observacao: "Primeiro pedido da fila",
+      pedidoDeVenda: "PV-1042",
     });
 
     const segundo = await criarPedidoCorte({
@@ -42,7 +44,9 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
       medida: 12,
       unidade: "m",
       quantidade: 1,
+      localDoMaterial: "expedicao",
       observacao: null,
+      pedidoDeVenda: null,
     });
 
     assert.equal(primeiro.protocolo, "#0001");
@@ -54,6 +58,10 @@ describe("RF04, RF05, RNF06 e RNF08 – Persistência PostgreSQL e fila FIFO", (
     assert.equal(fila.length, 2);
     assert.equal(fila[0].protocolo, "#0001");
     assert.equal(fila[1].protocolo, "#0002");
+    assert.equal(fila[0].local_material, "conferencia");
+    assert.equal(fila[0].pedido_venda, "PV-1042");
+    assert.equal(fila[1].local_material, "expedicao");
+    assert.equal(fila[1].pedido_venda, null);
 
     const pool = getPool();
     const historico = await pool.query<{ total: string }>(
